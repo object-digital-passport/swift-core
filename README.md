@@ -1,5 +1,7 @@
 # swift-core
 
+<p align="center"><img src="https://raw.githubusercontent.com/object-digital-passport/design-kit/a72e506b0c89c1cbc6474db59439c172b122c91d/brand/odp-mark-black.png" width="180" alt="ODP — original white mark on black"></p>
+
 [Use the library](#use-it) · [Specification](https://github.com/object-digital-passport/specifications/blob/main/SPEC.md) · [ODP overview](https://github.com/object-digital-passport)
 
 The parts of [Object Digital Passport](https://github.com/object-digital-passport/specifications) that decide whether a passport verifies: canonical form and hashes, registry reads, and the wallet cryptography underneath them.
