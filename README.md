@@ -1,5 +1,7 @@
 # swift-core
 
+[Use the library](#use-it) · [Specification](https://github.com/object-digital-passport/specifications/blob/main/SPEC.md) · [ODP overview](https://github.com/object-digital-passport)
+
 The parts of [Object Digital Passport](https://github.com/object-digital-passport/specifications) that decide whether a passport verifies: canonical form and hashes, registry reads, and the wallet cryptography underneath them.
 
 **MIT.** The standard is open, and the code that decides whether something conforms to it should be readable by anyone implementing against it. Cryptography you cannot read is not cryptography, it is a promise.
