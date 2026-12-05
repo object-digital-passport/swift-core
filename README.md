@@ -4,28 +4,28 @@
 
 [Use the library](#use-it) · [Specification](https://github.com/object-digital-passport/specifications/blob/main/SPEC.md) · [ODP overview](https://github.com/object-digital-passport)
 
-The parts of [Object Digital Passport](https://github.com/object-digital-passport/specifications) that decide whether a passport verifies: canonical form and hashes, registry reads, and the wallet cryptography underneath them.
-
-**MIT.** The standard is open, and the code that decides whether something conforms to it should be readable by anyone implementing against it. Cryptography you cannot read is not cryptography, it is a promise.
+**Early Swift library extracted from the Apple client.** The public package currently targets the v0.6 registry and bundle format. It includes canonicalization, hashing, registry and wallet utilities. v0.7 conformance and live NFC seal verification remain open.
 
 ## What is here
 
-| Module | Contains | Builds on |
-|---|---|---|
-| `ODPCore` | Canonical form, `dataHash` / `anchorsHash`, ABI and registry access, BIP-39, HD derivation, Keccak-256, RLP, transaction signing | anywhere Swift runs |
+| Module | Contents |
+| --- | --- |
+| `ODPCore` | `dataHash` / `anchorsHash`, v0.6 registry access, BIP-39, HD derivation, Keccak-256, RLP and transaction signing |
 
-A second module for the NTAG 424 seal check will follow. It needs CoreNFC and therefore only builds for Apple platforms, which is why it is kept apart: canonical form and hashing should be testable in CI without a simulator.
+The manifest targets iOS 18 and macOS 15 (Swift 6). No live NTAG 424 verification module is shipped. Seal-key helpers are not a live authentication implementation.
 
 ## Use it
 
+Inspect this untagged historical revision:
+
 ```swift
-.package(url: "https://github.com/object-digital-passport/swift-core", from: "0.1.0")
+.package(url: "https://github.com/object-digital-passport/swift-core", revision: "7589bc8b59ac0817c26f2b701d7ba8fb257b20bf")
 ```
+
+This revision is not a conforming v0.7 verifier. Do not use it to issue or verify v0.7 passports.
 
 ## The normative text is elsewhere
 
-`SPEC.md` in the [specifications repository](https://github.com/object-digital-passport/specifications) defines what a passport is and what verification must check. **This package is one implementation of that.** Where the two disagree, the specification is right and this is the bug — including in the conformance vectors, which are published there and asserted against Solidity.
+[Current English SPEC.md](https://github.com/object-digital-passport/specifications/blob/main/SPEC.md) defines v0.7. [Conformance vectors](https://github.com/object-digital-passport/specifications/tree/main/schema/vectors) are a starting point for the outstanding compatibility work. This library does not define the protocol.
 
-## Status
-
-Early. Extracted from the ODP app for Apple platforms, which is where it has been running; the split exists so that the verification path can be read and reused without the app around it.
+[MIT license](LICENSE)
