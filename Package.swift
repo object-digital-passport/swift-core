@@ -18,6 +18,10 @@ let package = Package(
             dependencies: [.product(name: "secp256k1", package: "secp256k1.swift")],
             resources: [.process("Resources")]
         ),
-        .testTarget(name: "ODPCoreTests", dependencies: ["ODPCore"]),
+        .testTarget(
+            name: "ODPCoreTests",
+            dependencies: ["ODPCore"],
+            resources: [.copy("Vectors")]
+        ),
     ]
 )

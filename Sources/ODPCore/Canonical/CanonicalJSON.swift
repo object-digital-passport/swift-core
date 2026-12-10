@@ -1,3 +1,4 @@
+import CoreFoundation
 import Foundation
 
 /// Canonical JSON bytes for the values `dataHash` / `anchorsHash` commit to.
@@ -31,14 +32,18 @@ public enum CanonicalJSON {
   }
 
   public static func data(from value: Any) throws -> Data {
+    try data(from: value, binary64: false)
+  }
+
+  static func data(from value: Any, binary64: Bool) throws -> Data {
     var out = Data()
-    try write(value, into: &out)
+    try write(value, binary64: binary64, into: &out)
     return out
   }
 
   // MARK: - Values
 
-  private static func write(_ value: Any, into out: inout Data) throws {
+  private static func write(_ value: Any, binary64: Bool, into out: inout Data) throws {
     // Order matters, and the first case is the one that bites.
     //
     // Once `JSONSerialization` has parsed a document, a JSON boolean and the
@@ -57,6 +62,17 @@ public enum CanonicalJSON {
     // cases and it swallows `NSNumber(1)` again, which is the original bug.
     case let number as NSNumber where CFGetTypeID(number) == CFBooleanGetTypeID():
       out.append(ascii: number.boolValue ? "true" : "false")
+
+    case let number as Double where binary64:
+      let magnitude = abs(number)
+      if magnitude != 0 && (magnitude < 1e-6 || magnitude >= 1e21) {
+        let parts = number.description.split(separator: "e")
+        let exponent = Int(parts[1])!
+        let mantissa = parts[0].hasSuffix(".0") ? parts[0].dropLast(2) : parts[0]
+        out.append(ascii: "\(mantissa)e\(exponent >= 0 ? "+" : "")\(exponent)")
+      } else {
+        out.append(ascii: try plainDecimal(number))
+      }
 
     // Native Swift integers, before the NSNumber case below: they print their
     // exact digits with no trip through Double.
@@ -94,7 +110,7 @@ public enum CanonicalJSON {
       out.append(ascii: "[")
       for (index, element) in array.enumerated() {
         if index > 0 { out.append(ascii: ",") }
-        try write(element, into: &out)
+        try write(element, binary64: binary64, into: &out)
       }
       out.append(ascii: "]")
 
@@ -106,7 +122,7 @@ public enum CanonicalJSON {
         if index > 0 { out.append(ascii: ",") }
         write(key, into: &out)
         out.append(ascii: ":")
-        try write(object[key]!, into: &out)
+        try write(object[key]!, binary64: binary64, into: &out)
       }
       out.append(ascii: "}")
 
