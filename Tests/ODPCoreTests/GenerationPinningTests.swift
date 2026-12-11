@@ -47,6 +47,14 @@ struct GenerationPinningTests {
     #expect(generation.chainId == "137")
   }
 
+  @Test func slicedArchiveIsRead() throws {
+    let full = fullBundle(generation: try json(approvedObject()))
+    let sliced = (Data(repeating: 7, count: 5) + full + Data(repeating: 9, count: 3)).dropFirst(5).dropLast(3)
+    #expect(sliced.startIndex == 5)
+    #expect(try OdpassBundle.authenticateV07Generation(sliced) == .approved07)
+    #expect(ZipArchive.extract(sliced) == ZipArchive.extract(full))
+  }
+
   @Test func unsupportedGenerationIsRefused() throws {
     refused(try edited { $0["generationId"] = "odp-0.8-polygon-20270101" }, .unsupported("odp-0.8-polygon-20270101"))
     refused(try edited { $0["abiGeneration"] = "0.7-redesign-9" }, .unsupported("odp-0.7-redesign-8-polygon-20260925"))

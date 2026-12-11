@@ -93,7 +93,7 @@ public enum ZipArchive {
       let commentLength = Int(readU16(data, cursor + 32))
       let localOffset = Int(readU32(data, cursor + 42))
       guard cursor + 46 + nameLength <= data.count else { return nil }
-      let name = String(data: data.subdata(in: (cursor + 46)..<(cursor + 46 + nameLength)), encoding: .utf8) ?? ""
+      let name = String(data: data.subdata(in: (data.startIndex + cursor + 46)..<(data.startIndex + cursor + 46 + nameLength)), encoding: .utf8) ?? ""
 
       // A repeated path would silently replace the first entry.
       guard names.insert(name).inserted else { return nil }
@@ -104,7 +104,7 @@ public enum ZipArchive {
       guard dataStart + compressedSize <= data.count else { return nil }
       // Skipped entries still get the header and range checks above: a truncated one is no archive.
       guard wanted(name) else { cursor += 46 + nameLength + extraLength + commentLength; continue }
-      let raw = data.subdata(in: dataStart..<(dataStart + compressedSize))
+      let raw = data.subdata(in: (data.startIndex + dataStart)..<(data.startIndex + dataStart + compressedSize))
 
       if method == 0 {
         result[name] = raw
