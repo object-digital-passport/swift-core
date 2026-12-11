@@ -114,6 +114,18 @@ struct GenerationPinningTests {
     #expect(throws: Failure.notAnArchive) { try OdpassBundle.authenticateV07Generation(twice) }
   }
 
+  @Test func payloadsAreNeverExtracted() throws {
+    let name = "files/" + String(repeating: "a", count: 64)
+    let marker = Data("PAYLOAD-PAYLOAD".utf8)
+    var data = bundle(["passport.json": Data("{}".utf8), "receipt.json": Data("{}".utf8), "manifest.json": Data("{}".utf8),
+                       "generation.json": try json(approvedObject()), name: marker])
+    // Break the payload's local header: extracting that entry now fails.
+    let at = try #require(data.range(of: marker)).lowerBound - 30 - name.utf8.count
+    data.replaceSubrange(at..<(at + 4), with: [0, 0, 0, 0])
+    #expect(ZipArchive.extract(data) == nil)
+    #expect(try OdpassBundle.authenticateV07Generation(data) == .approved07)
+  }
+
   @Test func legacyV06BundleIsNotReadAsV07() throws {
     let legacy = bundle(["passport.json": Data("{}".utf8),
                          "manifest.json": Data(#"{"format":"odpass-bundle","bundleVersion":"1"}"#.utf8)])
