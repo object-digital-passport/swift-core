@@ -63,7 +63,8 @@ struct GenerationPinningTests {
       var sats = $0["satellites"] as! [[String: Any]]
       sats[0]["address"] = "0x" + String(repeating: "2", count: 40)
       $0["satellites"] = sats
-    }, .mismatch("satellite edition-units"))
+    }, .mismatch("satellites"))
+    refused(try edited { $0["satellites"] = ($0["satellites"] as! [Any]).reversed() as [Any] }, .mismatch("satellites"))
   }
 
   @Test func shapeViolationsAreMalformed() throws {

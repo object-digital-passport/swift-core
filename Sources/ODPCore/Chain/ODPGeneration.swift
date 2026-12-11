@@ -93,11 +93,9 @@ public struct ODPGeneration: Equatable, Sendable {
     try check("registryRuntimeCodeHash", claimed.registryRuntimeCodeHash == pin.registryRuntimeCodeHash)
     try check("registryDeploymentBlock", claimed.registryDeploymentBlock == pin.registryDeploymentBlock)
     try check("build", claimed.build == pin.build)
-    try check("absentSatelliteRoles", claimed.absentSatelliteRoles.sorted() == pin.absentSatelliteRoles.sorted())
-    // Order is not compared: SPEC does not say it matters (see PR notes).
-    for satellite in pin.satellites {
-      try check("satellite \(satellite.role)", claimed.satellites.first { $0.role == satellite.role } == satellite)
-    }
+    // Array order is part of the pinned identity, as in chain/tools/bundle.mjs.
+    try check("absentSatelliteRoles", claimed.absentSatelliteRoles == pin.absentSatelliteRoles)
+    try check("satellites", claimed.satellites == pin.satellites)
     return pin
   }
 
