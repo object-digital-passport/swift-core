@@ -116,14 +116,23 @@ struct GenerationPinningTests {
 
   @Test func payloadsAreNeverExtracted() throws {
     let name = "files/" + String(repeating: "a", count: 64)
-    let marker = Data("PAYLOAD-PAYLOAD".utf8)
+    let marker = Data(repeating: 0xFF, count: 16) // invalid deflate block type
     var data = bundle(["passport.json": Data("{}".utf8), "receipt.json": Data("{}".utf8), "manifest.json": Data("{}".utf8),
                        "generation.json": try json(approvedObject()), name: marker])
-    // Break the payload's local header: extracting that entry now fails.
-    let at = try #require(data.range(of: marker)).lowerBound - 30 - name.utf8.count
-    data.replaceSubrange(at..<(at + 4), with: [0, 0, 0, 0])
+    // Mark the payload as deflated in its central record: inflating the stored bytes fails.
+    let central = try #require(data.range(of: Data(name.utf8), options: .backwards)).lowerBound - 46
+    data.replaceSubrange((central + 10)..<(central + 12), with: [8, 0])
     #expect(ZipArchive.extract(data) == nil)
     #expect(try OdpassBundle.authenticateV07Generation(data) == .approved07)
+  }
+
+  @Test func truncatedSkippedEntryIsNotAnArchive() throws {
+    let receipt = Data("{\"receipt\":\"RECEIPT-MARKER\"}".utf8)
+    var data = bundle(["passport.json": Data("{}".utf8), "receipt.json": receipt, "manifest.json": Data("{}".utf8),
+                       "generation.json": try json(approvedObject())])
+    let at = try #require(data.range(of: receipt)).lowerBound - 30 - "receipt.json".utf8.count
+    data.replaceSubrange(at..<(at + 4), with: [0, 0, 0, 0])
+    #expect(throws: Failure.notAnArchive) { try OdpassBundle.authenticateV07Generation(data) }
   }
 
   @Test func legacyV06BundleIsNotReadAsV07() throws {

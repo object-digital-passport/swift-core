@@ -97,13 +97,13 @@ public enum ZipArchive {
 
       // A repeated path would silently replace the first entry.
       guard names.insert(name).inserted else { return nil }
-      guard wanted(name) else { cursor += 46 + nameLength + extraLength + commentLength; continue }
-
       guard localOffset + 30 <= data.count, readU32(data, localOffset) == 0x04034b50 else { return nil }
       let localNameLength = Int(readU16(data, localOffset + 26))
       let localExtraLength = Int(readU16(data, localOffset + 28))
       let dataStart = localOffset + 30 + localNameLength + localExtraLength
       guard dataStart + compressedSize <= data.count else { return nil }
+      // Skipped entries still get the header and range checks above: a truncated one is no archive.
+      guard wanted(name) else { cursor += 46 + nameLength + extraLength + commentLength; continue }
       let raw = data.subdata(in: dataStart..<(dataStart + compressedSize))
 
       if method == 0 {
