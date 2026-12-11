@@ -70,9 +70,16 @@ public enum ZipArchive {
   // MARK: - Reading
 
   public static func extract(_ data: Data) -> [String: Data]? {
+    scan(data) { _ in true }?.entries
+  }
+
+  /// Reads every entry name and rejects a repeated path, but inflates only the
+  /// entries `wanted` accepts, so a large payload is never decompressed unasked.
+  static func scan(_ data: Data, wanted: (String) -> Bool) -> (names: Set<String>, entries: [String: Data])? {
     guard let eocd = findEndOfCentralDirectory(data) else { return nil }
     let centralOffset = Int(readU32(data, eocd + 16))
     let entryCount = Int(readU16(data, eocd + 10))
+    var names = Set<String>()
     var result: [String: Data] = [:]
     var cursor = centralOffset
 
@@ -86,14 +93,18 @@ public enum ZipArchive {
       let commentLength = Int(readU16(data, cursor + 32))
       let localOffset = Int(readU32(data, cursor + 42))
       guard cursor + 46 + nameLength <= data.count else { return nil }
-      let name = String(data: data.subdata(in: (cursor + 46)..<(cursor + 46 + nameLength)), encoding: .utf8) ?? ""
+      let name = String(data: data.subdata(in: (data.startIndex + cursor + 46)..<(data.startIndex + cursor + 46 + nameLength)), encoding: .utf8) ?? ""
 
+      // A repeated path would silently replace the first entry.
+      guard names.insert(name).inserted else { return nil }
       guard localOffset + 30 <= data.count, readU32(data, localOffset) == 0x04034b50 else { return nil }
       let localNameLength = Int(readU16(data, localOffset + 26))
       let localExtraLength = Int(readU16(data, localOffset + 28))
       let dataStart = localOffset + 30 + localNameLength + localExtraLength
       guard dataStart + compressedSize <= data.count else { return nil }
-      let raw = data.subdata(in: dataStart..<(dataStart + compressedSize))
+      // Skipped entries still get the header and range checks above: a truncated one is no archive.
+      guard wanted(name) else { cursor += 46 + nameLength + extraLength + commentLength; continue }
+      let raw = data.subdata(in: (data.startIndex + dataStart)..<(data.startIndex + dataStart + compressedSize))
 
       if method == 0 {
         result[name] = raw
@@ -105,7 +116,7 @@ public enum ZipArchive {
       }
       cursor += 46 + nameLength + extraLength + commentLength
     }
-    return result
+    return (names, result)
   }
 
   private static func findEndOfCentralDirectory(_ data: Data) -> Int? {
