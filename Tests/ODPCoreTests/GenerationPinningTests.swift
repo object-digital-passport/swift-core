@@ -62,6 +62,14 @@ struct GenerationPinningTests {
     refused(try edited { $0["format"] = "odp-bundle-generation-0.8" }, .unsupported("odp-0.7-redesign-8-polygon-20260925"))
   }
 
+  @Test func bundleWithUnsupportedGenerationIsRefused() throws {
+    let generationId = "odp-0.8-polygon-20270101"
+    let generation = try edited { $0["generationId"] = generationId }
+    #expect(throws: Failure.unsupported(generationId)) {
+      try OdpassBundle.authenticateV07Generation(fullBundle(generation: generation))
+    }
+  }
+
   @Test func substitutedIdentityIsAMismatchNotARepair() throws {
     refused(try edited { $0["chainId"] = "80002" }, .mismatch("chainId"))
     refused(try edited { $0["registry"] = "0x012ac6393464a73ec16131d701ff2e000695b91b" }, .mismatch("registry"))
@@ -106,9 +114,13 @@ struct GenerationPinningTests {
     #expect(throws: Failure.notAnArchive) { try OdpassBundle.authenticateV07Generation(Data("not a zip".utf8)) }
     #expect(throws: Failure.notAnArchive) { try OdpassBundle.authenticateV07Generation(full.prefix(full.count / 2)) }
 
-    for name in ["passport.json", "receipt.json", "manifest.json", "generation.json"] {
-      let files = ["passport.json": Data("{}".utf8), "receipt.json": Data("{}".utf8),
-                   "manifest.json": Data("{}".utf8), "generation.json": generation].filter { $0.key != name }
+    let rootFiles = ["passport.json": Data("{}".utf8), "receipt.json": Data("{}".utf8),
+                     "manifest.json": Data("{}".utf8), "generation.json": generation]
+    for (name, contents) in rootFiles.sorted(by: { $0.key < $1.key }) {
+      var files = rootFiles
+      files[name] = nil
+      #expect(throws: Failure.missingFile(name)) { try OdpassBundle.authenticateV07Generation(bundle(files)) }
+      files["nested/\(name)"] = contents
       #expect(throws: Failure.missingFile(name)) { try OdpassBundle.authenticateV07Generation(bundle(files)) }
     }
 
@@ -120,6 +132,16 @@ struct GenerationPinningTests {
       .init(path: "generation.json", data: generation), .init(path: "generation.json", data: generation),
     ])
     #expect(throws: Failure.notAnArchive) { try OdpassBundle.authenticateV07Generation(twice) }
+  }
+
+  @Test func corruptCompressedGenerationIsNotAnArchive() throws {
+    let name = "generation.json"
+    let invalidDeflate = Data(repeating: 0xFF, count: 16)
+    var data = fullBundle(generation: invalidDeflate)
+    let central = try #require(data.range(of: Data(name.utf8), options: .backwards)).lowerBound - 46
+    // Mark the stored bytes as deflated in the central directory.
+    data.replaceSubrange((central + 10)..<(central + 12), with: [8, 0])
+    #expect(throws: Failure.notAnArchive) { try OdpassBundle.authenticateV07Generation(data) }
   }
 
   @Test func payloadsAreNeverExtracted() throws {
