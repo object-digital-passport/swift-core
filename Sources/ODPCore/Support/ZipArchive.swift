@@ -95,6 +95,8 @@ public enum ZipArchive {
       guard dataStart + compressedSize <= data.count else { return nil }
       let raw = data.subdata(in: dataStart..<(dataStart + compressedSize))
 
+      // A repeated path would silently replace the first entry.
+      guard result[name] == nil else { return nil }
       if method == 0 {
         result[name] = raw
       } else if method == 8 {
